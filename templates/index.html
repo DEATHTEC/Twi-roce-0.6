@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twi Roce | Radar 0.6</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --p: #9146ff; --bg: #0b0b0e; --c: #18181b; --b: #26262c; --t: #efeff1; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--t); margin: 0; }
+        
+        /* 0.6 Header */
+        nav { background: rgba(0,0,0,0.8); backdrop-filter: blur(15px); padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--b); position: sticky; top: 0; z-index: 1000; }
+        .logo-group { display: flex; align-items: center; gap: 15px; }
+        .ver-tag { background: #fff; color: #000; font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 20px; letter-spacing: 1px; }
+        
+        .container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+        
+        /* Glass Card 0.6 */
+        .main-card { background: var(--c); border: 1px solid var(--b); border-radius: 20px; padding: 40px; box-shadow: 0 30px 60px rgba(0,0,0,0.6); position: relative; overflow: hidden; }
+        .main-card::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, var(--p), #00f593); }
+
+        .search-container { display: flex; gap: 10px; margin: 30px 0; }
+        input { flex: 1; background: #000; border: 2px solid var(--b); border-radius: 12px; padding: 18px; color: #fff; font-size: 16px; outline: none; transition: 0.3s; }
+        input:focus { border-color: var(--p); box-shadow: 0 0 15px rgba(145, 70, 255, 0.2); }
+        .btn-scan { background: var(--p); color: #fff; border: none; padding: 0 35px; border-radius: 12px; font-weight: 900; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Metrics */
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-top: 30px; }
+        .stat-box { background: rgba(0,0,0,0.3); padding: 25px; border-radius: 15px; border: 1px solid var(--b); text-align: center; }
+        .stat-label { font-size: 11px; color: #adadb8; font-weight: 800; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-val { font-family: 'Orbitron', sans-serif; font-size: 26px; color: var(--p); }
+
+        /* 0.6 Special Tier Badge */
+        #tierBox { position: absolute; top: 40px; right: 40px; width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--p); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; background: rgba(145, 70, 255, 0.1); color: var(--p); display: none; }
+        
+        #legendTag { display: none; background: linear-gradient(45deg, #ff00cc, #3333ff); color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 900; margin-bottom: 15px; display: inline-block; }
+
+        .footer-hint { margin-top: 40px; text-align: center; color: #53535f; font-size: 12px; }
+        .favs { color: var(--p); font-weight: 700; cursor: help; }
+
+        #riskBarWrap { height: 12px; background: #000; border-radius: 6px; margin: 25px 0; overflow: hidden; border: 1px solid var(--b); }
+        #riskBar { height: 100%; width: 0%; background: var(--p); transition: 1.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo-group">
+        <div style="font-weight: 900; font-size: 22px; color: #fff;">TWI ROCE</div>
+        <div class="ver-tag">VER 0.6</div>
+    </div>
+    {% if logged_in %}
+        <a href="/logout" style="color: #adadb8; text-decoration: none; font-size: 13px; font-weight: 700;">ВЫХОД</a>
+    {% else %}
+        <a href="/login" style="background: var(--p); color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 800; font-size: 13px;">ВОЙТИ</a>
+    {% endif %}
+</nav>
+
+<div class="container">
+    <div class="main-card">
+        <div id="tierBox">S</div>
+        <h1 style="margin:0; font-size: 38px; font-weight: 900;">Radar Scan</h1>
+        <p style="color: #adadb8; margin: 10px 0 30px 0;">Усовершенствованный детектор бот-активности v0.6</p>
+
+        <div class="search-container">
+            <input type="text" id="chan" placeholder="Никнейм стримера..." {% if not logged_in %}disabled{% endif %}>
+            <button id="btn" class="btn-scan" {% if not logged_in %}disabled{% endif %}>СКАН</button>
+        </div>
+
+        <div id="resBody" style="display: none;">
+            <div id="legendTag">LEGEND</div>
+            <h2 id="resName" style="margin:0; font-size: 28px;">Канал</h2>
+            
+            <div id="riskBarWrap"><div id="riskBar"></div></div>
+            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 14px;">
+                <span>ВЕРОЯТНОСТЬ НАКРУТКИ</span>
+                <span id="riskPct" style="color: var(--p);">0%</span>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-box"><div class="stat-label">Зрители</div><div id="s1" class="stat-val">0</div></div>
+                <div class="stat-box"><div class="stat-label">В чате</div><div id="s2" class="stat-val">0</div></div>
+                <div class="stat-box"><div class="stat-label">Чистота</div><div id="s3" class="stat-val">0%</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-hint">
+        Система оптимизирована для мониторинга топ-каналов, включая <span class="favs" title="The 89 Squad Leader">bratishkinoff</span> и <span class="favs" title="V-Tuber Queen">ironmouse</span>.
+    </div>
+</div>
+
+<script>
+    document.getElementById('btn').onclick = async function() {
+        const query = document.getElementById('chan').value.trim();
+        if(!query) return;
+
+        this.innerText = "АНАЛИЗ...";
+        this.disabled = true;
+
+        try {
+            const r = await fetch(`/analyze/${query}`);
+            const data = await r.json();
+
+            if(data.error) {
+                alert(data.error);
+            } else {
+                document.getElementById('resBody').style.display = 'block';
+                document.getElementById('tierBox').style.display = 'flex';
+                
+                document.getElementById('resName').innerText = data.channel.toUpperCase();
+                document.getElementById('tierBox').innerText = data.tier;
+                document.getElementById('riskPct').innerText = data.risk_score + "%";
+                document.getElementById('riskBar').style.width = data.risk_score + "%";
+                
+                document.getElementById('s1').innerText = data.total_viewers.toLocaleString();
+                document.getElementById('s2').innerText = data.chatters_count.toLocaleString();
+                document.getElementById('s3').innerText = (100 - data.risk_score).toFixed(0) + "%";
+
+                const lTag = document.getElementById('legendTag');
+                if(data.special_tag) {
+                    lTag.innerText = data.special_tag;
+                    lTag.style.display = 'inline-block';
+                } else {
+                    lTag.style.display = 'none';
+                }
+            }
+        } catch(e) {
+            alert("Ошибка связи");
+        } finally {
+            this.innerText = "СКАН";
+            this.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
